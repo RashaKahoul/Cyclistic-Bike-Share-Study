@@ -1,0 +1,22 @@
+# RStudio
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# Data files (large / local)
+data_raw/
+data_clean/
+
+# Outputs
+outputs/
+
+# HTML renders (optional)
+*.html
+
+# OS files
+.DS_Store
+Thumbs.db
+
+
+

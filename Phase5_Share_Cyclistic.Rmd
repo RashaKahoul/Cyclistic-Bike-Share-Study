@@ -1,0 +1,272 @@
+---
+title: "Cyclistic Bike-Share Study: How to Convert Casual Riders to Members"
+author: "Rasha Kahoul"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+
+```{r}
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE
+)
+
+library(tidyverse)
+library(lubridate)
+library(here)
+
+```
+
+```{r}
+# load the cleaned data:
+all_trips_clean <- readr::read_rds(
+  here("data_clean", "all_trips_clean.rds")
+)
+```
+
+### 1. Business Task
+
+Cyclistic, a bike-share company in Chicago, wants to increase annual memberships.
+Financial analysis has shown that annual members are more profitable than casual riders.
+
+#### Business Question
+
+How do casual riders and annual members use Cyclistic bikes differently, and how can these differences inform strategies to convert casual riders into members?
+
+#### Key Stakeholder
+
+Cyclistic Marketing Team
+
+#### Success Definition
+
+Deliver clear, data-driven insights and recommendations that support converting casual riders into annual members.
+
+### 2. Data Overview
+
+#### Dataset Description
+
+- Source: Public Cyclistic bike-share data (Divvy)
+- Time period: January 2022 – December 2022
+- Total raw records: ~5.67 million rides
+- Final cleaned dataset after validation: ~5.14 million rides
+
+#### Key Variables Used
+
+- Rider type (member vs casual)
+- Ride duration
+- Day of week
+- Hour of day
+- Month
+- Start and end stations
+- Bike type
+     
+#### Data Cleaning Summary
+
+The data was cleaned using a structured pipeline:
+- Removed rides with negative or missing duration
+- Removed rides longer than 24 hours
+- Removed trips missing both start and end stations
+- Ensured unique ride IDs
+- Standardized date-time fields and derived time features
+
+All cleaning steps were documented and validated with sanity checks.
+
+### 3. Key Findings
+
+#### 3.1 Ride Duration Differs Significantly by Rider Type
+
+The table below summarizes both the average and median ride length for members and casual riders. Including both measures helps account for the right-skewed distribution of ride durations.
+
+```{r} 
+ride_length_summary <- all_trips_clean %>%
+  group_by(member_casual) %>%
+  summarise(
+    avg_ride_length = mean(ride_length_mins, na.rm = TRUE),
+    median_ride_length = median(ride_length_mins, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+ride_length_summary
+
+```
+
+The following chart visualizes the average ride length by rider type.
+
+```{r}
+  ride_length_summary %>%
+  ggplot(aes(x = member_casual, y = avg_ride_length, fill = member_casual)) +
+  geom_col() +
+  labs(
+    title = "Average Ride Length by Rider Type",
+    x = "Rider Type",
+    y = "Average Ride Length (minutes)"
+  ) +
+  theme_minimal() +
+  guides(fill = "none")
+
+```
+
+**Insight:**
+
+Casual riders take significantly longer trips than members, as shown by both higher average and median ride lengths. This pattern suggests that casual riders primarily use the bike-share service for leisure and exploration, while members tend to use bikes for shorter, more practical or commute-oriented trips.
+
+#### 3.2 Usage Patterns by Day of Week
+
+The following table shows ride frequency by rider type and day of week.
+
+```{r}
+
+all_trips_clean %>%
+  count(member_casual, day_of_week)
+```
+
+**Insight:**
+- Members ride consistently on weekdays
+- Casual riders peak on weekends
+- This suggests commuting vs recreational behavior
+
+#### 3.3 Usage by Time of Day
+
+The table below summarizes ride frequency by rider type and hour of day.
+
+```{r}
+
+all_trips_clean %>%
+  count(member_casual, hour)
+```  
+
+**Insight:**
+- Members peak during morning and evening commute hours
+- Casual riders ride more during midday and evenings
+
+These behavioral differences indicate strong opportunities for targeted, behavior-based conversion strategies.
+
+#### 3.4 Ride Volume by Rider Type
+
+```all_trips_clean %>%
+  count(member_casual) %>%
+  ggplot(aes(x = member_casual, y = n, fill = member_casual)) +
+  geom_col() +
+  labs(
+    title = "Total Rides by Rider Type",
+    x = "Rider Type",
+    y = "Number of Rides"
+  ) +
+  theme_minimal() +
+  guides(fill = "none")
+
+```
+
+*Insight:*  
+Members generate more total rides, but casual riders represent a large conversion opportunity.
+Casual riders take **longer rides**, likely leisure-based.
+
+
+### 4. Visual Insights
+
+#### 4.1 Rides by Day of Week
+
+```{r}
+all_trips_clean %>%
+  count(member_casual, day_of_week) %>%
+  ggplot(aes(day_of_week, n, fill = member_casual)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Number of Rides by Day of Week",
+    x = "Day of Week",
+    y = "Total Rides",
+    fill = "Rider Type"
+  ) +
+  theme_minimal()
+
+```
+ *Insight:*  
+Members ride more on weekdays, while casual riders peak on weekends. 
+  
+#### 4.2 Rides by Month
+`
+```{r}
+all_trips_clean %>%
+  count(member_casual, month) %>%
+  ggplot(aes(month, n, fill = member_casual)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Number of Rides by Month",
+    x = "Month",
+    y = "Total Rides",
+    fill = "Rider Type"
+  ) +
+  theme_minimal()
+
+```
+#### 4.3 Rides by Hour of Day
+
+```{r plot-hourly-patterns}
+
+all_trips_clean %>%
+  count(member_casual, hour) %>%
+  ggplot(aes(x = hour, y = n, color = member_casual)) +
+  geom_line(size = 1) +
+  labs(
+    title = "Hourly Ride Patterns by Rider Type",
+    x = "Hour of Day",
+    y = "Number of Rides",
+    color = "Rider Type"
+  ) +
+  theme_minimal()
+
+```
+*Insight:*
+Members show commuter peaks, while casual riders ride midday and evenings.
+
+#### Visual takeaway
+
+- Casual riders peak in summer and midday hours
+- Members ride year-round with less seasonality
+- Usage patterns reinforce leisure vs commute behavior
+
+### 5. Recommendations
+
+Based on the analysis, Cyclistic should:
+1. **Target Casual Riders on Weekends**
+- Promote weekend membership trials
+- Offer short-term membership discounts during peak leisure times
+2. **Emphasize Cost Savings**
+- Highlight how frequent long rides cost less with membership
+- Compare casual ride costs vs membership value 
+3. **Seasonal Campaigns**
+- Focus marketing during spring and summer
+- Convert high-volume casual users at peak demand
+4. **Station-Based Promotions**
+- Target popular tourist and leisure stations
+- Promote memberships directly through the app at ride completion
+
+### 6. Limitations & Next Steps
+
+**Limitations**
+- No demographic data (age, income, residency)
+- One year of data only
+- Weather and event data not included
+
+**Next Steps**
+- Incorporate weather and event data to refine seasonal insights
+- Test targeted marketing strategies using A/B experiments
+
+
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+
+
